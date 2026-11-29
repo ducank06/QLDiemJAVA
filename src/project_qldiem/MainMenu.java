@@ -3,8 +3,7 @@
  * Click nbfs://nbhost/SystemFileSystem/Templates/GUIForms/JFrame.java to edit this template
  */
 package project_qldiem;
-import java.sql.*;
-import java.awt.BorderLayout;
+
 /**
  *
  * @author LENOVO
@@ -17,26 +16,25 @@ public class MainMenu extends javax.swing.JFrame {
     public static String vaiTro = "";
     public static String maGV = null;
     public static String tenDangNhap = "";
+    
     public MainMenu() {
         initComponents();
         phanquyen();
-        setLocationRelativeTo(null);
-        showPanel(new QuanLy());
-    }
-    private void phanquyen() {
-        boolean admin = "ADMIN".equalsIgnoreCase(vaiTro);
-        menu1.setVisible(admin);
-        menu2.setVisible(true);
-        menu3.setVisible(true);
-        menu0.setVisible(true);
-    }
-    private void showPanel(javax.swing.JPanel childPanel) {
-        jPanel1.removeAll();
-        jPanel1.add(childPanel, java.awt.BorderLayout.CENTER);
-        jPanel1.revalidate();
-        jPanel1.repaint();
-    }
+        setExtendedState(javax.swing.JFrame.MAXIMIZED_BOTH);
+        showPanel(new TrangChu());
+        getRole();
+        }
 
+    public static boolean isGiangVien() {
+        return "GIANG_VIEN".equalsIgnoreCase(vaiTro);
+    }
+    
+    private void showPanel(javax.swing.JPanel childPanel) {
+        panel_hienthi.removeAll();
+        panel_hienthi.add(childPanel, java.awt.BorderLayout.CENTER);
+        panel_hienthi.revalidate();
+        panel_hienthi.repaint();
+    }
     private void dangXuat() {
         vaiTro = "";
         maGV = null;
@@ -44,29 +42,76 @@ public class MainMenu extends javax.swing.JFrame {
         dispose();
         new Login().setVisible(true);
     }
-
     private void doiMatKhau() {
-        javax.swing.JPasswordField oldPass = new javax.swing.JPasswordField();
-        javax.swing.JPasswordField newPass = new javax.swing.JPasswordField();
-        Object[] fields = {"Mật khẩu hiện tại", oldPass, "Mật khẩu mới (ít nhất 6 ký tự)", newPass};
-        if (javax.swing.JOptionPane.showConfirmDialog(this, fields, "Đổi mật khẩu", 
-                javax.swing.JOptionPane.OK_CANCEL_OPTION) != javax.swing.JOptionPane.OK_OPTION) 
-            return;
-        String sql = "UPDATE tai_khoan SET mat_khau=SHA2(?,256) WHERE ten_dn=? AND mat_khau=SHA2(?,256)";
-        try (java.sql.Connection c = KNCSDL.getConnection(); 
-                java.sql.PreparedStatement p = c.prepareStatement(sql)) {
-            String n = new String(newPass.getPassword());
-            if (n.length() < 6) throw new IllegalArgumentException("Mật khẩu mới cần ít nhất 6 ký tự.");
-            p.setString(1, n);
-            p.setString(2, tenDangNhap);
-            p.setString(3, new String(oldPass.getPassword()));
-            if (p.executeUpdate() == 0) 
-                throw new IllegalArgumentException("Mật khẩu hiện tại không đúng.");
-            javax.swing.JOptionPane.showMessageDialog(this, "Đổi mật khẩu thành công.");
-        } catch (Exception ex) { javax.swing.JOptionPane.showMessageDialog(this, ex.getMessage(), 
-                "Không đổi được mật khẩu", javax.swing.JOptionPane.ERROR_MESSAGE); }
+        javax.swing.JPasswordField matKhauCu = new javax.swing.JPasswordField();
+    javax.swing.JPasswordField matKhauMoi = new javax.swing.JPasswordField();
+
+    Object[] form = {
+        "Mật khẩu hiện tại:", matKhauCu,
+        "Mật khẩu mới:", matKhauMoi
+    };
+
+    int luaChon = javax.swing.JOptionPane.showConfirmDialog(
+        this, form, "Đổi mật khẩu",
+        javax.swing.JOptionPane.OK_CANCEL_OPTION
+    );
+
+    if (luaChon != javax.swing.JOptionPane.OK_OPTION) {
+        return;
     }
 
+    String cu = new String(matKhauCu.getPassword());
+    String moi = new String(matKhauMoi.getPassword());
+
+    if (cu.isEmpty() || moi.length() < 6) {
+        javax.swing.JOptionPane.showMessageDialog(
+            this, "Nhập mật khẩu hiện tại và mật khẩu mới ít nhất 6 ký tự."
+        );
+        return;
+    }
+
+    String sql = "UPDATE tai_khoan "
+               + "SET mat_khau = SHA2(?, 256) "
+               + "WHERE ten_dn = ? AND mat_khau = SHA2(?, 256) AND kich_hoat = 1";
+
+    try (
+        java.sql.Connection c = KNCSDL.getConnection();
+        java.sql.PreparedStatement p = c.prepareStatement(sql)
+    ) {
+        p.setString(1, moi);
+        p.setString(2, tenDangNhap);
+        p.setString(3, cu);
+
+        if (p.executeUpdate() == 1) {
+            javax.swing.JOptionPane.showMessageDialog(this, "Đổi mật khẩu thành công.");
+        } else {
+            javax.swing.JOptionPane.showMessageDialog(this, "Mật khẩu hiện tại không đúng.");
+        }
+    } catch (Exception e) {
+        javax.swing.JOptionPane.showMessageDialog(this, "Lỗi: " + e.getMessage());
+    }
+    }
+    private void phanquyen() {
+        boolean admin = "ADMIN".equalsIgnoreCase(vaiTro);
+        tab_trangchu.setVisible(true);
+        tab_sinhvien.setVisible(true);
+        tab_lopkhoa.setVisible(true);
+        tab_monhoc.setVisible(true);
+        tab_diemso.setVisible(true);
+        tab_giangvien.setVisible(admin);
+        tab_admin.setVisible(admin);
+    }
+    private void getRole(){
+        if ("ADMIN".equalsIgnoreCase(vaiTro)) {
+        lblrole.setText("Admin");
+    } else if ("GIAO_VU".equalsIgnoreCase(vaiTro)) {
+        lblrole.setText("Giáo vụ");
+    } else if ("GIANG_VIEN".equalsIgnoreCase(vaiTro)) {
+        lblrole.setText("Giảng viên");
+    } else {
+        lblrole.setText("Không xác định");
+    }
+    }
     /**
      * This method is called from within the constructor to initialize the form.
      * WARNING: Do NOT modify this code. The content of this method is always
@@ -77,204 +122,408 @@ public class MainMenu extends javax.swing.JFrame {
     private void initComponents() {
 
         jPanel1 = new javax.swing.JPanel();
-        menubar = new javax.swing.JMenuBar();
-        menu0 = new javax.swing.JMenu();
-        btnDoiMK = new javax.swing.JMenuItem();
-        btnDangXuat = new javax.swing.JMenuItem();
-        btnThoat = new javax.swing.JMenuItem();
-        menu2 = new javax.swing.JMenu();
-        jMenuItem1 = new javax.swing.JMenuItem();
-        jMenuItem2 = new javax.swing.JMenuItem();
-        menu3 = new javax.swing.JMenu();
-        menu1 = new javax.swing.JMenu();
+        jLabel1 = new javax.swing.JLabel();
+        tab_trangchu = new javax.swing.JPanel();
+        jLabel2 = new javax.swing.JLabel();
+        tab_sinhvien = new javax.swing.JPanel();
+        jLabel3 = new javax.swing.JLabel();
+        tab_lopkhoa = new javax.swing.JPanel();
+        jLabel4 = new javax.swing.JLabel();
+        tab_monhoc = new javax.swing.JPanel();
+        jLabel5 = new javax.swing.JLabel();
+        tab_diemso = new javax.swing.JPanel();
+        jLabel6 = new javax.swing.JLabel();
+        tab_giangvien = new javax.swing.JPanel();
+        jLabel7 = new javax.swing.JLabel();
+        tab_admin = new javax.swing.JPanel();
+        jLabel8 = new javax.swing.JLabel();
+        jLabel9 = new javax.swing.JLabel();
+        jPanel2 = new javax.swing.JPanel();
+        jPanel3 = new javax.swing.JPanel();
+        jLabel10 = new javax.swing.JLabel();
+        jPanel4 = new javax.swing.JPanel();
+        jLabel11 = new javax.swing.JLabel();
+        jLabel12 = new javax.swing.JLabel();
+        lblrole = new javax.swing.JLabel();
+        panel_hienthi = new javax.swing.JPanel();
 
         setDefaultCloseOperation(javax.swing.WindowConstants.EXIT_ON_CLOSE);
-        setPreferredSize(new java.awt.Dimension(800, 500));
 
-        jPanel1.setBorder(javax.swing.BorderFactory.createEmptyBorder(1, 1, 1, 1));
-        jPanel1.setLayout(new java.awt.BorderLayout());
+        jPanel1.setBackground(new java.awt.Color(30, 41, 59));
+        jPanel1.setLayout(new org.netbeans.lib.awtextra.AbsoluteLayout());
 
-        menu0.setText("Tài khoản");
+        jLabel1.setFont(new java.awt.Font("Segoe UI", 1, 18)); // NOI18N
+        jLabel1.setForeground(new java.awt.Color(255, 255, 255));
+        jLabel1.setText("Phần mềm quản lý điểm");
+        jPanel1.add(jLabel1, new org.netbeans.lib.awtextra.AbsoluteConstraints(10, 100, -1, 32));
 
-        btnDoiMK.setIcon(new javax.swing.ImageIcon("C:\\Users\\LENOVO\\Downloads\\reset-password_12048901.png")); // NOI18N
-        btnDoiMK.setText("Đổi mật khẩu");
-        btnDoiMK.addActionListener(new java.awt.event.ActionListener() {
-            public void actionPerformed(java.awt.event.ActionEvent evt) {
-                btnDoiMKActionPerformed(evt);
-            }
-        });
-        menu0.add(btnDoiMK);
-
-        btnDangXuat.setText("Đăng xuất");
-        btnDangXuat.addActionListener(new java.awt.event.ActionListener() {
-            public void actionPerformed(java.awt.event.ActionEvent evt) {
-                btnDangXuatActionPerformed(evt);
-            }
-        });
-        menu0.add(btnDangXuat);
-
-        btnThoat.setText("Thoát");
-        btnThoat.addActionListener(new java.awt.event.ActionListener() {
-            public void actionPerformed(java.awt.event.ActionEvent evt) {
-                btnThoatActionPerformed(evt);
-            }
-        });
-        menu0.add(btnThoat);
-
-        menubar.add(menu0);
-
-        menu2.setText("Quản Lý");
-        menu2.addMenuListener(new javax.swing.event.MenuListener() {
-            public void menuCanceled(javax.swing.event.MenuEvent evt) {
-            }
-            public void menuDeselected(javax.swing.event.MenuEvent evt) {
-            }
-            public void menuSelected(javax.swing.event.MenuEvent evt) {
-                menu2MenuSelected(evt);
-            }
-        });
-        menu2.addMouseListener(new java.awt.event.MouseAdapter() {
+        tab_trangchu.setBackground(new java.awt.Color(0, 102, 153));
+        tab_trangchu.setPreferredSize(new java.awt.Dimension(100, 32));
+        tab_trangchu.addMouseListener(new java.awt.event.MouseAdapter() {
             public void mouseClicked(java.awt.event.MouseEvent evt) {
-                menu2MouseClicked(evt);
-            }
-        });
-        menu2.addActionListener(new java.awt.event.ActionListener() {
-            public void actionPerformed(java.awt.event.ActionEvent evt) {
-                menu2ActionPerformed(evt);
+                tab_trangchuMouseClicked(evt);
             }
         });
 
-        jMenuItem1.setText("Quản lý học sinh,lớp,môn");
-        jMenuItem1.addActionListener(new java.awt.event.ActionListener() {
-            public void actionPerformed(java.awt.event.ActionEvent evt) {
-                jMenuItem1ActionPerformed(evt);
-            }
-        });
-        menu2.add(jMenuItem1);
+        jLabel2.setFont(new java.awt.Font("Segoe UI", 1, 14)); // NOI18N
+        jLabel2.setForeground(new java.awt.Color(255, 255, 255));
+        jLabel2.setIcon(new javax.swing.ImageIcon(getClass().getResource("/project_qldiem/icon/icons8-home-20.png"))); // NOI18N
+        jLabel2.setText("Trang chủ");
 
-        jMenuItem2.setText("Bảng điểm");
-        jMenuItem2.addActionListener(new java.awt.event.ActionListener() {
-            public void actionPerformed(java.awt.event.ActionEvent evt) {
-                jMenuItem2ActionPerformed(evt);
-            }
-        });
-        menu2.add(jMenuItem2);
+        javax.swing.GroupLayout tab_trangchuLayout = new javax.swing.GroupLayout(tab_trangchu);
+        tab_trangchu.setLayout(tab_trangchuLayout);
+        tab_trangchuLayout.setHorizontalGroup(
+            tab_trangchuLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addGroup(tab_trangchuLayout.createSequentialGroup()
+                .addGap(35, 35, 35)
+                .addComponent(jLabel2)
+                .addContainerGap(102, Short.MAX_VALUE))
+        );
+        tab_trangchuLayout.setVerticalGroup(
+            tab_trangchuLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addGroup(tab_trangchuLayout.createSequentialGroup()
+                .addContainerGap()
+                .addComponent(jLabel2, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+                .addContainerGap())
+        );
 
-        menubar.add(menu2);
+        jPanel1.add(tab_trangchu, new org.netbeans.lib.awtextra.AbsoluteConstraints(0, 190, 230, -1));
 
-        menu3.setText("Thống kê");
-        menu3.addMouseListener(new java.awt.event.MouseAdapter() {
+        tab_sinhvien.setBackground(new java.awt.Color(0, 102, 153));
+        tab_sinhvien.setPreferredSize(new java.awt.Dimension(170, 32));
+        tab_sinhvien.addMouseListener(new java.awt.event.MouseAdapter() {
             public void mouseClicked(java.awt.event.MouseEvent evt) {
-                menu3MouseClicked(evt);
+                tab_sinhvienMouseClicked(evt);
             }
         });
-        menu3.addActionListener(new java.awt.event.ActionListener() {
-            public void actionPerformed(java.awt.event.ActionEvent evt) {
-                menu3ActionPerformed(evt);
-            }
-        });
-        menubar.add(menu3);
 
-        menu1.setText("Hệ Thống");
-        menu1.addMouseListener(new java.awt.event.MouseAdapter() {
+        jLabel3.setFont(new java.awt.Font("Segoe UI", 1, 14)); // NOI18N
+        jLabel3.setForeground(new java.awt.Color(255, 255, 255));
+        jLabel3.setIcon(new javax.swing.ImageIcon(getClass().getResource("/project_qldiem/icon/icons8-classmates-standing-48.png"))); // NOI18N
+        jLabel3.setText("Quản lý sinh viên");
+
+        javax.swing.GroupLayout tab_sinhvienLayout = new javax.swing.GroupLayout(tab_sinhvien);
+        tab_sinhvien.setLayout(tab_sinhvienLayout);
+        tab_sinhvienLayout.setHorizontalGroup(
+            tab_sinhvienLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addGroup(tab_sinhvienLayout.createSequentialGroup()
+                .addGap(33, 33, 33)
+                .addComponent(jLabel3)
+                .addContainerGap(53, Short.MAX_VALUE))
+        );
+        tab_sinhvienLayout.setVerticalGroup(
+            tab_sinhvienLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addGroup(javax.swing.GroupLayout.Alignment.TRAILING, tab_sinhvienLayout.createSequentialGroup()
+                .addContainerGap(javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+                .addComponent(jLabel3)
+                .addContainerGap())
+        );
+
+        jPanel1.add(tab_sinhvien, new org.netbeans.lib.awtextra.AbsoluteConstraints(0, 230, 228, -1));
+
+        tab_lopkhoa.setBackground(new java.awt.Color(0, 102, 153));
+        tab_lopkhoa.setPreferredSize(new java.awt.Dimension(0, 32));
+        tab_lopkhoa.addMouseListener(new java.awt.event.MouseAdapter() {
             public void mouseClicked(java.awt.event.MouseEvent evt) {
-                menu1MouseClicked(evt);
-            }
-            public void mouseEntered(java.awt.event.MouseEvent evt) {
-                menu1MouseEntered(evt);
+                tab_lopkhoaMouseClicked(evt);
             }
         });
-        menu1.addActionListener(new java.awt.event.ActionListener() {
-            public void actionPerformed(java.awt.event.ActionEvent evt) {
-                menu1ActionPerformed(evt);
-            }
-        });
-        menubar.add(menu1);
 
-        setJMenuBar(menubar);
+        jLabel4.setFont(new java.awt.Font("Segoe UI", 1, 14)); // NOI18N
+        jLabel4.setForeground(new java.awt.Color(255, 255, 255));
+        jLabel4.setIcon(new javax.swing.ImageIcon(getClass().getResource("/project_qldiem/icon/icons8-classroom-48.png"))); // NOI18N
+        jLabel4.setText("Quản lý lớp khoa");
+
+        javax.swing.GroupLayout tab_lopkhoaLayout = new javax.swing.GroupLayout(tab_lopkhoa);
+        tab_lopkhoa.setLayout(tab_lopkhoaLayout);
+        tab_lopkhoaLayout.setHorizontalGroup(
+            tab_lopkhoaLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addGroup(tab_lopkhoaLayout.createSequentialGroup()
+                .addGap(29, 29, 29)
+                .addComponent(jLabel4)
+                .addContainerGap(59, Short.MAX_VALUE))
+        );
+        tab_lopkhoaLayout.setVerticalGroup(
+            tab_lopkhoaLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addGroup(javax.swing.GroupLayout.Alignment.TRAILING, tab_lopkhoaLayout.createSequentialGroup()
+                .addContainerGap(javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+                .addComponent(jLabel4)
+                .addContainerGap())
+        );
+
+        jPanel1.add(tab_lopkhoa, new org.netbeans.lib.awtextra.AbsoluteConstraints(0, 270, 228, -1));
+
+        tab_monhoc.setBackground(new java.awt.Color(0, 102, 153));
+        tab_monhoc.setPreferredSize(new java.awt.Dimension(0, 32));
+        tab_monhoc.addMouseListener(new java.awt.event.MouseAdapter() {
+            public void mouseClicked(java.awt.event.MouseEvent evt) {
+                tab_monhocMouseClicked(evt);
+            }
+        });
+
+        jLabel5.setFont(new java.awt.Font("Segoe UI", 1, 14)); // NOI18N
+        jLabel5.setForeground(new java.awt.Color(255, 255, 255));
+        jLabel5.setIcon(new javax.swing.ImageIcon(getClass().getResource("/project_qldiem/icon/icons8-grammar-48.png"))); // NOI18N
+        jLabel5.setText("Quản lý môn học");
+
+        javax.swing.GroupLayout tab_monhocLayout = new javax.swing.GroupLayout(tab_monhoc);
+        tab_monhoc.setLayout(tab_monhocLayout);
+        tab_monhocLayout.setHorizontalGroup(
+            tab_monhocLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addGroup(tab_monhocLayout.createSequentialGroup()
+                .addGap(29, 29, 29)
+                .addComponent(jLabel5)
+                .addContainerGap(59, Short.MAX_VALUE))
+        );
+        tab_monhocLayout.setVerticalGroup(
+            tab_monhocLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addGroup(javax.swing.GroupLayout.Alignment.TRAILING, tab_monhocLayout.createSequentialGroup()
+                .addContainerGap(javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+                .addComponent(jLabel5)
+                .addContainerGap())
+        );
+
+        jPanel1.add(tab_monhoc, new org.netbeans.lib.awtextra.AbsoluteConstraints(0, 310, 228, -1));
+
+        tab_diemso.setBackground(new java.awt.Color(0, 102, 153));
+        tab_diemso.setPreferredSize(new java.awt.Dimension(100, 32));
+        tab_diemso.addMouseListener(new java.awt.event.MouseAdapter() {
+            public void mouseClicked(java.awt.event.MouseEvent evt) {
+                tab_diemsoMouseClicked(evt);
+            }
+        });
+
+        jLabel6.setFont(new java.awt.Font("Segoe UI", 1, 14)); // NOI18N
+        jLabel6.setForeground(new java.awt.Color(255, 255, 255));
+        jLabel6.setIcon(new javax.swing.ImageIcon(getClass().getResource("/project_qldiem/icon/icons8-document-48.png"))); // NOI18N
+        jLabel6.setText("Quản lý điểm số");
+
+        javax.swing.GroupLayout tab_diemsoLayout = new javax.swing.GroupLayout(tab_diemso);
+        tab_diemso.setLayout(tab_diemsoLayout);
+        tab_diemsoLayout.setHorizontalGroup(
+            tab_diemsoLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addGroup(tab_diemsoLayout.createSequentialGroup()
+                .addGap(29, 29, 29)
+                .addComponent(jLabel6)
+                .addContainerGap(65, Short.MAX_VALUE))
+        );
+        tab_diemsoLayout.setVerticalGroup(
+            tab_diemsoLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addGroup(javax.swing.GroupLayout.Alignment.TRAILING, tab_diemsoLayout.createSequentialGroup()
+                .addContainerGap(javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+                .addComponent(jLabel6)
+                .addContainerGap())
+        );
+
+        jPanel1.add(tab_diemso, new org.netbeans.lib.awtextra.AbsoluteConstraints(0, 350, 228, -1));
+
+        tab_giangvien.setBackground(new java.awt.Color(0, 102, 153));
+        tab_giangvien.setPreferredSize(new java.awt.Dimension(100, 32));
+        tab_giangvien.addMouseListener(new java.awt.event.MouseAdapter() {
+            public void mouseClicked(java.awt.event.MouseEvent evt) {
+                tab_giangvienMouseClicked(evt);
+            }
+        });
+
+        jLabel7.setFont(new java.awt.Font("Segoe UI", 1, 14)); // NOI18N
+        jLabel7.setForeground(new java.awt.Color(255, 255, 255));
+        jLabel7.setIcon(new javax.swing.ImageIcon(getClass().getResource("/project_qldiem/icon/icons8-school-director-48.png"))); // NOI18N
+        jLabel7.setText("Quản lý giảng viên");
+
+        javax.swing.GroupLayout tab_giangvienLayout = new javax.swing.GroupLayout(tab_giangvien);
+        tab_giangvien.setLayout(tab_giangvienLayout);
+        tab_giangvienLayout.setHorizontalGroup(
+            tab_giangvienLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addGroup(tab_giangvienLayout.createSequentialGroup()
+                .addGap(29, 29, 29)
+                .addComponent(jLabel7)
+                .addContainerGap(47, Short.MAX_VALUE))
+        );
+        tab_giangvienLayout.setVerticalGroup(
+            tab_giangvienLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addGroup(tab_giangvienLayout.createSequentialGroup()
+                .addContainerGap()
+                .addComponent(jLabel7)
+                .addContainerGap(javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
+        );
+
+        jPanel1.add(tab_giangvien, new org.netbeans.lib.awtextra.AbsoluteConstraints(0, 390, 228, -1));
+
+        tab_admin.setBackground(new java.awt.Color(0, 102, 153));
+        tab_admin.setPreferredSize(new java.awt.Dimension(100, 32));
+        tab_admin.addMouseListener(new java.awt.event.MouseAdapter() {
+            public void mouseClicked(java.awt.event.MouseEvent evt) {
+                tab_adminMouseClicked(evt);
+            }
+        });
+
+        jLabel8.setFont(new java.awt.Font("Segoe UI", 1, 14)); // NOI18N
+        jLabel8.setForeground(new java.awt.Color(255, 255, 255));
+        jLabel8.setIcon(new javax.swing.ImageIcon(getClass().getResource("/project_qldiem/icon/icons8-key-48.png"))); // NOI18N
+        jLabel8.setText("Phân quyền và tài khoản");
+
+        javax.swing.GroupLayout tab_adminLayout = new javax.swing.GroupLayout(tab_admin);
+        tab_admin.setLayout(tab_adminLayout);
+        tab_adminLayout.setHorizontalGroup(
+            tab_adminLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addGroup(javax.swing.GroupLayout.Alignment.TRAILING, tab_adminLayout.createSequentialGroup()
+                .addContainerGap(21, Short.MAX_VALUE)
+                .addComponent(jLabel8)
+                .addGap(14, 14, 14))
+        );
+        tab_adminLayout.setVerticalGroup(
+            tab_adminLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addGroup(tab_adminLayout.createSequentialGroup()
+                .addContainerGap()
+                .addComponent(jLabel8)
+                .addContainerGap(javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
+        );
+
+        jPanel1.add(tab_admin, new org.netbeans.lib.awtextra.AbsoluteConstraints(0, 430, 228, -1));
+
+        jLabel9.setHorizontalAlignment(javax.swing.SwingConstants.CENTER);
+        jLabel9.setIcon(new javax.swing.ImageIcon(getClass().getResource("/project_qldiem/icon/logo2.png"))); // NOI18N
+        jPanel1.add(jLabel9, new org.netbeans.lib.awtextra.AbsoluteConstraints(90, 30, -1, -1));
+
+        jPanel2.setBackground(new java.awt.Color(30, 41, 59));
+        jPanel2.setBorder(javax.swing.BorderFactory.createLineBorder(new java.awt.Color(255, 255, 255)));
+        jPanel2.setLayout(new org.netbeans.lib.awtextra.AbsoluteLayout());
+
+        jPanel3.setBackground(new java.awt.Color(51, 153, 255));
+        jPanel3.setBorder(new javax.swing.border.LineBorder(new java.awt.Color(0, 0, 0), 1, true));
+        jPanel3.addMouseListener(new java.awt.event.MouseAdapter() {
+            public void mouseClicked(java.awt.event.MouseEvent evt) {
+                jPanel3MouseClicked(evt);
+            }
+        });
+
+        jLabel10.setFont(new java.awt.Font("Segoe UI", 1, 14)); // NOI18N
+        jLabel10.setForeground(new java.awt.Color(255, 255, 255));
+        jLabel10.setIcon(new javax.swing.ImageIcon(getClass().getResource("/project_qldiem/icon/icons8-lock-orientation-20.png"))); // NOI18N
+        jLabel10.setText("Đổi mật khẩu");
+
+        javax.swing.GroupLayout jPanel3Layout = new javax.swing.GroupLayout(jPanel3);
+        jPanel3.setLayout(jPanel3Layout);
+        jPanel3Layout.setHorizontalGroup(
+            jPanel3Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addGroup(jPanel3Layout.createSequentialGroup()
+                .addGap(43, 43, 43)
+                .addComponent(jLabel10)
+                .addContainerGap(30, Short.MAX_VALUE))
+        );
+        jPanel3Layout.setVerticalGroup(
+            jPanel3Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addComponent(jLabel10, javax.swing.GroupLayout.DEFAULT_SIZE, 28, Short.MAX_VALUE)
+        );
+
+        jPanel2.add(jPanel3, new org.netbeans.lib.awtextra.AbsoluteConstraints(20, 60, 190, 30));
+
+        jPanel4.setBackground(new java.awt.Color(204, 0, 0));
+        jPanel4.setBorder(new javax.swing.border.LineBorder(new java.awt.Color(0, 0, 0), 1, true));
+        jPanel4.addMouseListener(new java.awt.event.MouseAdapter() {
+            public void mouseClicked(java.awt.event.MouseEvent evt) {
+                jPanel4MouseClicked(evt);
+            }
+        });
+
+        jLabel11.setFont(new java.awt.Font("Segoe UI", 1, 14)); // NOI18N
+        jLabel11.setForeground(new java.awt.Color(255, 255, 255));
+        jLabel11.setIcon(new javax.swing.ImageIcon(getClass().getResource("/project_qldiem/icon/icons8-exit-20.png"))); // NOI18N
+        jLabel11.setText("Đăng xuất");
+
+        javax.swing.GroupLayout jPanel4Layout = new javax.swing.GroupLayout(jPanel4);
+        jPanel4.setLayout(jPanel4Layout);
+        jPanel4Layout.setHorizontalGroup(
+            jPanel4Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addGroup(jPanel4Layout.createSequentialGroup()
+                .addGap(46, 46, 46)
+                .addComponent(jLabel11)
+                .addContainerGap(48, Short.MAX_VALUE))
+        );
+        jPanel4Layout.setVerticalGroup(
+            jPanel4Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addComponent(jLabel11, javax.swing.GroupLayout.DEFAULT_SIZE, 28, Short.MAX_VALUE)
+        );
+
+        jPanel2.add(jPanel4, new org.netbeans.lib.awtextra.AbsoluteConstraints(20, 110, 190, 30));
+
+        jLabel12.setFont(new java.awt.Font("Segoe UI", 0, 14)); // NOI18N
+        jLabel12.setForeground(new java.awt.Color(255, 255, 255));
+        jLabel12.setText("Vai trò hiện tại:");
+        jPanel2.add(jLabel12, new org.netbeans.lib.awtextra.AbsoluteConstraints(30, 20, -1, -1));
+
+        lblrole.setFont(new java.awt.Font("Segoe UI", 0, 14)); // NOI18N
+        lblrole.setForeground(new java.awt.Color(255, 255, 255));
+        lblrole.setText("(role)");
+        jPanel2.add(lblrole, new org.netbeans.lib.awtextra.AbsoluteConstraints(130, 20, -1, -1));
+
+        jPanel1.add(jPanel2, new org.netbeans.lib.awtextra.AbsoluteConstraints(0, 480, 230, 160));
+
+        panel_hienthi.setBackground(new java.awt.Color(30, 62, 98));
+        panel_hienthi.setLayout(new java.awt.BorderLayout());
 
         javax.swing.GroupLayout layout = new javax.swing.GroupLayout(getContentPane());
         getContentPane().setLayout(layout);
         layout.setHorizontalGroup(
             layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
             .addGroup(layout.createSequentialGroup()
-                .addComponent(jPanel1, javax.swing.GroupLayout.DEFAULT_SIZE, 1128, Short.MAX_VALUE)
-                .addContainerGap())
+                .addContainerGap()
+                .addComponent(jPanel1, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                .addComponent(panel_hienthi, javax.swing.GroupLayout.DEFAULT_SIZE, 870, Short.MAX_VALUE))
         );
         layout.setVerticalGroup(
             layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-            .addComponent(jPanel1, javax.swing.GroupLayout.DEFAULT_SIZE, 610, Short.MAX_VALUE)
+            .addComponent(jPanel1, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+            .addComponent(panel_hienthi, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
         );
 
         pack();
     }// </editor-fold>//GEN-END:initComponents
 
-    private void menu1MouseClicked(java.awt.event.MouseEvent evt) {//GEN-FIRST:event_menu1MouseClicked
+    private void tab_trangchuMouseClicked(java.awt.event.MouseEvent evt) {//GEN-FIRST:event_tab_trangchuMouseClicked
         // TODO add your handling code here:
-        showPanel(new HeThong());
-        
-    }//GEN-LAST:event_menu1MouseClicked
+        showPanel(new TrangChu());
+    }//GEN-LAST:event_tab_trangchuMouseClicked
 
-    private void menu1ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_menu1ActionPerformed
+    private void tab_diemsoMouseClicked(java.awt.event.MouseEvent evt) {//GEN-FIRST:event_tab_diemsoMouseClicked
         // TODO add your handling code here:
-        
-        
-    }//GEN-LAST:event_menu1ActionPerformed
+        showPanel(new QLBangDiem());
+    }//GEN-LAST:event_tab_diemsoMouseClicked
 
-    private void menu1MouseEntered(java.awt.event.MouseEvent evt) {//GEN-FIRST:event_menu1MouseEntered
+    private void tab_sinhvienMouseClicked(java.awt.event.MouseEvent evt) {//GEN-FIRST:event_tab_sinhvienMouseClicked
         // TODO add your handling code here:
-    }//GEN-LAST:event_menu1MouseEntered
+        showPanel(new QLSinhVien());
+    }//GEN-LAST:event_tab_sinhvienMouseClicked
 
-    private void menu2MenuSelected(javax.swing.event.MenuEvent evt) {//GEN-FIRST:event_menu2MenuSelected
+    private void tab_adminMouseClicked(java.awt.event.MouseEvent evt) {//GEN-FIRST:event_tab_adminMouseClicked
         // TODO add your handling code here:
-        //new MenuQLSV().setVisible(true);
-    }//GEN-LAST:event_menu2MenuSelected
+        showPanel(new QLTaiKhoan());
+    }//GEN-LAST:event_tab_adminMouseClicked
 
-    private void menu2ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_menu2ActionPerformed
+    private void tab_lopkhoaMouseClicked(java.awt.event.MouseEvent evt) {//GEN-FIRST:event_tab_lopkhoaMouseClicked
         // TODO add your handling code here:
-        
-    }//GEN-LAST:event_menu2ActionPerformed
+        showPanel(new QLLopKhoa());
+    }//GEN-LAST:event_tab_lopkhoaMouseClicked
 
-    private void menu2MouseClicked(java.awt.event.MouseEvent evt) {//GEN-FIRST:event_menu2MouseClicked
+    private void tab_monhocMouseClicked(java.awt.event.MouseEvent evt) {//GEN-FIRST:event_tab_monhocMouseClicked
         // TODO add your handling code here:
-        // Các chức năng được mở từ các mục con trong menu Quản lý.
-    }//GEN-LAST:event_menu2MouseClicked
+        showPanel(new QLMonHoc());
+    }//GEN-LAST:event_tab_monhocMouseClicked
 
-    private void menu3MouseClicked(java.awt.event.MouseEvent evt) {//GEN-FIRST:event_menu3MouseClicked
+    private void tab_giangvienMouseClicked(java.awt.event.MouseEvent evt) {//GEN-FIRST:event_tab_giangvienMouseClicked
         // TODO add your handling code here:
-        // Mở thống kê từ mục con để tránh đổi trang khi chỉ mở menu.
-        showPanel(new ThongKe());
-    }//GEN-LAST:event_menu3MouseClicked
+        showPanel(new QLGiangVien());
+    }//GEN-LAST:event_tab_giangvienMouseClicked
 
-    private void btnDangXuatActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnDangXuatActionPerformed
+    private void jPanel3MouseClicked(java.awt.event.MouseEvent evt) {//GEN-FIRST:event_jPanel3MouseClicked
+        doiMatKhau();
+    }//GEN-LAST:event_jPanel3MouseClicked
+
+    private void jPanel4MouseClicked(java.awt.event.MouseEvent evt) {//GEN-FIRST:event_jPanel4MouseClicked
         // TODO add your handling code here:
         dangXuat();
-    }//GEN-LAST:event_btnDangXuatActionPerformed
-
-    private void btnThoatActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnThoatActionPerformed
-        // TODO add your handling code here:
-        System.exit(0);
-    }//GEN-LAST:event_btnThoatActionPerformed
-
-    private void jMenuItem1ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jMenuItem1ActionPerformed
-        // TODO add your handling code here:
-        showPanel(new QuanLy());
-    }//GEN-LAST:event_jMenuItem1ActionPerformed
-
-    private void jMenuItem2ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jMenuItem2ActionPerformed
-        // TODO add your handling code here:
-        showPanel(new BangDiem());
-    }//GEN-LAST:event_jMenuItem2ActionPerformed
-
-    private void menu3ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_menu3ActionPerformed
-        // TODO add your handling code here:
-        showPanel(new ThongKe());
-    }//GEN-LAST:event_menu3ActionPerformed
-
-    private void btnDoiMKActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnDoiMKActionPerformed
-        // TODO add your handling code here:
-        doiMatKhau();
-    }//GEN-LAST:event_btnDoiMKActionPerformed
+    }//GEN-LAST:event_jPanel4MouseClicked
 
     /**
      * @param args the command line arguments
@@ -312,16 +561,31 @@ public class MainMenu extends javax.swing.JFrame {
     }
 
     // Variables declaration - do not modify//GEN-BEGIN:variables
-    private javax.swing.JMenuItem btnDangXuat;
-    private javax.swing.JMenuItem btnDoiMK;
-    private javax.swing.JMenuItem btnThoat;
-    private javax.swing.JMenuItem jMenuItem1;
-    private javax.swing.JMenuItem jMenuItem2;
+    private javax.swing.JLabel jLabel1;
+    private javax.swing.JLabel jLabel10;
+    private javax.swing.JLabel jLabel11;
+    private javax.swing.JLabel jLabel12;
+    private javax.swing.JLabel jLabel2;
+    private javax.swing.JLabel jLabel3;
+    private javax.swing.JLabel jLabel4;
+    private javax.swing.JLabel jLabel5;
+    private javax.swing.JLabel jLabel6;
+    private javax.swing.JLabel jLabel7;
+    private javax.swing.JLabel jLabel8;
+    private javax.swing.JLabel jLabel9;
     private javax.swing.JPanel jPanel1;
-    private javax.swing.JMenu menu0;
-    private javax.swing.JMenu menu1;
-    private javax.swing.JMenu menu2;
-    private javax.swing.JMenu menu3;
-    private javax.swing.JMenuBar menubar;
+    private javax.swing.JPanel jPanel2;
+    private javax.swing.JPanel jPanel3;
+    private javax.swing.JPanel jPanel4;
+    private javax.swing.JLabel lblrole;
+    private javax.swing.JPanel panel_hienthi;
+    private javax.swing.JPanel tab_admin;
+    private javax.swing.JPanel tab_diemso;
+    private javax.swing.JPanel tab_giangvien;
+    private javax.swing.JPanel tab_lopkhoa;
+    private javax.swing.JPanel tab_monhoc;
+    private javax.swing.JPanel tab_sinhvien;
+    private javax.swing.JPanel tab_trangchu;
     // End of variables declaration//GEN-END:variables
 }
+
